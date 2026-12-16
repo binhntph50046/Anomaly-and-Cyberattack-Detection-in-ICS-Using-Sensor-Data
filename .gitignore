@@ -7,10 +7,10 @@ venv/
 env/
 
 # Raw/processed datasets & large binaries (reproducible via scripts)
-data/raw/*.csv
-data/raw/*.csv.gz
-data/processed/*.csv
+data/raw/
+data/processed/
 models/*.joblib
+results/metrics/predictions_*.csv
 
 # OS / IDE
 .DS_Store
