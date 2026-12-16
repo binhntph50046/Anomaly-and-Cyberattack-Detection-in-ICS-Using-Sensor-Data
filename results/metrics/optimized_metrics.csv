@@ -1,0 +1,5 @@
+model,accuracy,precision,recall,f1_score,tn,fp,fn,tp,false_positive_rate_pct,false_negative_rate_pct,train_time_sec,predict_time_sec,samples_per_sec,normal_val_samples,normal_val_false_positives,normal_val_fpr_pct,best_params,cv_f1,train_samples,num_features
+Decision Tree,0.9846,0.7647,0.5624,0.6481,128091,577,1459,1875,0.4484,43.7612,16.327,0.011,12441164.6,216001,413,0.1912,"depth=10, leaf=10",0.6195,270003,50
+Random Forest,0.9884,0.8486,0.659,0.7419,128276,392,1137,2197,0.3047,34.1032,84.683,0.289,457396.4,216001,155,0.0718,"n=150, depth=16, leaf=3",0.7447,270003,50
+SVM,0.9845,0.6886,0.7064,0.6974,127603,1065,979,2355,0.8277,29.3641,26.981,30.82,4283.0,216001,764,0.3537,"C=2, rbf",0.683,60000,50
+KNN,0.9869,0.8705,0.5645,0.6849,128388,280,1452,1882,0.2176,43.5513,0.01,22.624,5834.7,216001,140,0.0648,"k=9, distance",0.6161,60000,50

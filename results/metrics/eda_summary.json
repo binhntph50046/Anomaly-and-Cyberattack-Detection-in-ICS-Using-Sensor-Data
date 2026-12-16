@@ -1,0 +1,147 @@
+{
+  "normal_baseline_file": {
+    "name": "Normal Baseline (train1)",
+    "rows": 216001,
+    "total_columns": 85,
+    "sensor_features": 79,
+    "missing_values": 0,
+    "infinite_values": 0,
+    "duplicate_rows": 0,
+    "time_start": "2020-07-11 00:00:00",
+    "time_end": "2020-07-13 12:00:00",
+    "normal_rows": 216001,
+    "attack_rows": 0,
+    "attack_ratio_pct": 0.0,
+    "attack_P1_rows": 0,
+    "attack_P2_rows": 0,
+    "attack_P3_rows": 0,
+    "per_file": {
+      "train1.csv.gz": {
+        "rows": 216001,
+        "normal": 216001,
+        "attack": 0,
+        "attack_pct": 0.0
+      }
+    }
+  },
+  "train_split_files": {
+    "name": "Train Split (test1..test3)",
+    "rows": 270003,
+    "total_columns": 85,
+    "sensor_features": 79,
+    "missing_values": 0,
+    "infinite_values": 0,
+    "duplicate_rows": 0,
+    "time_start": "2020-07-07 15:00:00",
+    "time_end": "2020-07-14 06:00:00",
+    "normal_rows": 264390,
+    "attack_rows": 5613,
+    "attack_ratio_pct": 2.079,
+    "attack_P1_rows": 4231,
+    "attack_P2_rows": 1164,
+    "attack_P3_rows": 238,
+    "per_file": {
+      "test1.csv.gz": {
+        "rows": 43201,
+        "normal": 42572,
+        "attack": 629,
+        "attack_pct": 1.456
+      },
+      "test2.csv.gz": {
+        "rows": 118801,
+        "normal": 115352,
+        "attack": 3449,
+        "attack_pct": 2.903
+      },
+      "test3.csv.gz": {
+        "rows": 108001,
+        "normal": 106466,
+        "attack": 1535,
+        "attack_pct": 1.421
+      }
+    }
+  },
+  "test_split_files": {
+    "name": "Independent Test Split (test4..test5)",
+    "rows": 132002,
+    "total_columns": 85,
+    "sensor_features": 79,
+    "missing_values": 0,
+    "infinite_values": 0,
+    "duplicate_rows": 0,
+    "time_start": "2020-07-28 12:00:00",
+    "time_end": "2020-07-31 12:30:00",
+    "normal_rows": 128668,
+    "attack_rows": 3334,
+    "attack_ratio_pct": 2.526,
+    "attack_P1_rows": 2806,
+    "attack_P2_rows": 700,
+    "attack_P3_rows": 720,
+    "per_file": {
+      "test4.csv.gz": {
+        "rows": 39601,
+        "normal": 38444,
+        "attack": 1157,
+        "attack_pct": 2.922
+      },
+      "test5.csv.gz": {
+        "rows": 92401,
+        "normal": 90224,
+        "attack": 2177,
+        "attack_pct": 2.356
+      }
+    }
+  },
+  "all_labeled_files": {
+    "name": "All Labeled (test1..test5)",
+    "rows": 402005,
+    "total_columns": 85,
+    "sensor_features": 79,
+    "missing_values": 0,
+    "infinite_values": 0,
+    "duplicate_rows": 0,
+    "time_start": "2020-07-07 15:00:00",
+    "time_end": "2020-07-31 12:30:00",
+    "normal_rows": 393058,
+    "attack_rows": 8947,
+    "attack_ratio_pct": 2.226,
+    "attack_P1_rows": 7037,
+    "attack_P2_rows": 1864,
+    "attack_P3_rows": 958,
+    "per_file": {
+      "test1.csv.gz": {
+        "rows": 43201,
+        "normal": 42572,
+        "attack": 629,
+        "attack_pct": 1.456
+      },
+      "test2.csv.gz": {
+        "rows": 118801,
+        "normal": 115352,
+        "attack": 3449,
+        "attack_pct": 2.903
+      },
+      "test3.csv.gz": {
+        "rows": 108001,
+        "normal": 106466,
+        "attack": 1535,
+        "attack_pct": 1.421
+      },
+      "test4.csv.gz": {
+        "rows": 39601,
+        "normal": 38444,
+        "attack": 1157,
+        "attack_pct": 2.922
+      },
+      "test5.csv.gz": {
+        "rows": 92401,
+        "normal": 90224,
+        "attack": 2177,
+        "attack_pct": 2.356
+      }
+    }
+  },
+  "total_attack_episodes": 50,
+  "train_attack_episodes": 33,
+  "test_attack_episodes": 17
+}
