@@ -31,10 +31,13 @@ Tài liệu này dành cho người trình bày trước Hội đồng (có th�
 1. **Vai trò cột `attack`:** Là đáp án chuẩn (`0 = Bình thường`, `1 = Tấn công`). Khi dự đoán, chương trình **loại bỏ hoàn toàn cột `attack` khỏi đầu vào** (`src/preprocessing.py`), chỉ dùng 79 biến cảm biến; cột `attack` chỉ dùng lúc huấn luyện và để tự động chấm điểm đối chiếu sau khi mô hình đã dự đoán xong.
 2. **Tại sao dùng `test1..test3` Train và `test4..test5` Test thay vì `train1`?** Vì `train1` gốc chỉ chứa `100%` mẫu bình thường (`attack = 0`), không đủ 2 lớp cho 4 thuật toán học máy có giám sát (`Decision Tree`, `Random Forest`, `SVM`, `KNN`). Tách `test1..test3` (`33` kịch bản đầu) làm Train và `test4..test5` (`17` kịch bản sau cách 2 tuần) làm Test giúp đảm bảo **không rò rỉ dữ liệu**, còn `train1` dùng làm bài kiểm tra báo động giả suốt 60 giờ vận hành sạch (`FPR = 0.072%`).
 3. **Cách chứng minh hệ thống bắt đúng tấn công (không cần dò tay từng dòng):** Kết hợp 3 bằng chứng tự động: (a) Bảng Confusion Matrix + `17/17` kịch bản phát hiện; (b) Đồ thị chồng lớp vạch cam đáp án vs vùng đỏ dự đoán trên Web; (c) Tự upload file CSV không nhãn vừa chỉnh sửa để thấy mô hình phản ứng theo dữ liệu mới.
+4. **Lưu ý khi tự sửa file CSV bằng Excel để kiểm chứng trước Hội đồng:**
+   - Muốn mô hình bật cảnh báo `Attack`, cần sửa mạnh các biến cốt lõi nằm trong Top 50 đặc trưng (ví dụ `P1_LCV01D`, `P1_PCV01D`, `P1_LIT01`, `P1_FT01`) trong `10–30` dòng liên tiếp (sửa nhẹ trong biên độ dao động tự nhiên hoặc sửa vào `19` cột hằng số như `P1_STSP` thì mô hình vẫn giữ `Normal`).
+   - Nếu Save từ Excel, luôn chọn **CSV (Comma delimited)** dùng dấu phẩy `,` ngăn cách cột.
 
 ---
 
-## 2. Checklist kiểm tra trước khi vào phòng bảo vệ
+## 3. Checklist kiểm tra trước khi vào phòng bảo vệ
 1. Kiểm tra file `report/Slide_Bao_Ve_DATN_Tran_Nhat_Minh.pptx` mở được bình thường, font chữ không bị vỡ.
 2. Kiểm tra file `report/Bao_cao_DATN_Tran_Nhat_Minh.docx` đã cập nhật số trang Mục lục tự động trong Microsoft Word (`Chuột phải vào Mục lục -> Update Field -> Update entire table`).
 3. Chạy thử trước `run_web_demo.bat` và kiểm tra trang `http://127.0.0.1:8000` chạy mượt trước khi vào phòng bảo vệ.

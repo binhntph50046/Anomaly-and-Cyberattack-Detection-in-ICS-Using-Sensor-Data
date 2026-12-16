@@ -281,14 +281,14 @@ def build_slides() -> None:
 
     # Slide 14: Demo & Episode detection
     s14 = prs.slides.add_slide(blank)
-    add_header(s14, "13. Demo Chương trình & Phát hiện 17/17 Kịch bản Mới", "Kiểm thử CLI thực tế với Random Forest tối ưu (best_model.joblib)")
+    add_header(s14, "13. Demo Web SCADA Trực tiếp & Phát hiện 17/17 Kịch bản Mới", "Giao diện Web offline (http://127.0.0.1:8000) chạy Random Forest tối ưu trên dữ liệu thực")
     add_bullets(s14, [
-        ("Lệnh Demo 1 (Dự đoán tệp kiểm thử): ", "python -m src.predict --input data/raw/hai-21.03/test4.csv.gz"),
-        ("Kết quả đầu ra: ", "39,601 mẫu được xử lý trong <1 giây, phát hiện 909 cảnh báo tấn công (2.30%)."),
-        ("Lệnh Demo 2 (Thống kê theo đợt tấn công): ", "python -m src.episode_analysis"),
-        ("Kết quả phát hiện theo kịch bản: ", "Phát hiện trúng 17 / 17 (100.0%) kịch bản tấn công mới trên test4 và test5 (độ phủ tới 92.61%)."),
-    ], font_size=16)
-    set_notes(s14, "Ở phần demo trực tiếp, em chạy lệnh predict.py trên dữ liệu test4.csv.gz và episode_analysis.py. Kết quả chứng minh mô hình Random Forest tốt nhất phát hiện được 17 trên 17, tức 100% các kịch bản tấn công mới.")
+        ("Khởi chạy nhanh (run_web_demo.bat): ", "Phân tích test4.csv.gz (39,601 mẫu) trong <100 ms, đạt Accuracy 98.88%, F1 = 0.7861, FPR = 0.252%."),
+        ("Trực quan & Mô phỏng thời gian thực: ", "Hiển thị đồ thị cảm biến với vùng cảnh báo đỏ khớp vạch cam nhãn chuẩn và Ma trận nhầm lẫn."),
+        ("Kiểm chứng chạy thật (không fix cứng): ", "Tải CSV mẫu sạch (không cột attack), tự sửa dữ liệu và Upload lại; kiểm tra SHA-256 & tải CSV kết quả."),
+        ("Phát hiện cấp kịch bản (test4 + test5): ", "Phát hiện trúng 17 / 17 (100.0%) kịch bản tấn công mới (độ phủ lên tới 92.61%)."),
+    ], font_size=15.5)
+    set_notes(s14, "Ở phần demo trực tiếp, em mở giao diện Web SCADA offline tại localhost cổng 8000. Web chạy mô hình Random Forest tối ưu trực tiếp trên dữ liệu test4, có đồ thị cảm biến chồng lớp cảnh báo đỏ, mô phỏng thời gian thực, cho phép tải file mẫu không nhãn về tự sửa rồi upload lại để chứng minh không fix cứng, và đạt tỷ lệ phát hiện 17 trên 17 kịch bản tấn công mới.")
 
     # Slide 15: Criteria, Limitations, Future
     s15 = prs.slides.add_slide(blank)

@@ -17,10 +17,10 @@
 - **Yêu cầu chức năng:**
   1. Đọc và kiểm tra tính toàn vẹn tệp dữ liệu cảm biến định dạng CSV/CSV.GZ bằng `Pandas`.
   2. Tiền xử lý tự động: xử lý giá trị vô cực/thiếu, loại bỏ biến hằng số, chuẩn hóa thang đo (`StandardScaler`).
-  3. Trích xuất đặc trưng biến thiên theo thời gian (`diff1`, `rolling std`) trong nội bộ từng phiên chạy để không gây rò rỉ biên.
+  3. Trích xuất đặc trưng biến thiên theo thời gian và sai lệch điều khiển (`diff1`, `rstd5`, `dev30`, `D - Z`) trong nội bộ từng phiên chạy để không gây rò rỉ biên, sau đó chọn top `50` đặc trưng bất biến từ `246` biến.
   4. Huấn luyện và so sánh 4 thuật toán theo đúng đề cương: **Decision Tree, Random Forest, SVM, KNN**.
   5. Xuất đầy đủ bộ tiêu chí đánh giá: `Accuracy`, `Precision`, `Recall`, `F1-score`, `Confusion Matrix`, `False Positive Rate`, thời gian huấn luyện và thời gian dự đoán.
-  6. Hỗ trợ nạp mô hình đã lưu để dự đoán cảnh báo trên tệp dữ liệu cảm biến mới (`src/predict.py`).
+  6. Hỗ trợ nạp mô hình đã lưu để dự đoán cảnh báo trên tệp dữ liệu cảm biến mới qua CLI (`src/predict.py`) và Giao diện Web SCADA offline (`web/server.py`, `web/static/index.html`, có Audit Trace & loại bỏ hoàn toàn cột nhãn `attack*` trước khi suy luận).
 - **Yêu cầu phi chức năng & Giới hạn phạm vi:**
   - Chống rò rỉ dữ liệu tuyệt đối: không trộn mẫu ngẫu nhiên giữa các phiên tấn công; tập Train (`test1..test3`) tách rời hoàn toàn khỏi tập Test (`test4..test5`).
   - Không can thiệp chặn gói tin hay điều khiển trực tiếp PLC/SCADA thực tế (đúng giới hạn Mục 4.2 đề cương).
@@ -33,7 +33,7 @@
 [2. Tiền xử lý (xử lý NaN/Inf, lọc cột hằng số, StandardScaler fit trên Train)]
         │
         ▼
-[3. Trích xuất & Lựa chọn đặc trưng (diff1, rolling std 5s, Random Forest top-k)]
+[3. Trích xuất & Lựa chọn đặc trưng (diff1, rstd5, dev30, D-Z -> Top 50 đặc trưng)]
         │
         ▼
 [4. Huấn luyện 4 mô hình ML (Decision Tree, Random Forest, SVM, KNN)]

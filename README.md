@@ -118,6 +118,8 @@ Hệ thống hoạt động theo đúng quy trình **5 bước trong Mục 6 Đ�
 | `src/predict.py` | Chương trình dự đoán (Demo) | Nạp `best_model.joblib` để đọc bất kỳ file CSV cảm biến mới nào, phân loại từng giây là `Normal` hay `Attack` và xuất ra file kết quả. |
 | `src/episode_analysis.py` | Kiểm tra theo cuộc tấn công | Đếm xem trong `17` cuộc tấn công liên hoàn ở `test4..test5`, mô hình tốt nhất phát hiện được bao nhiêu cuộc và phủ được bao nhiêu % thời lượng. |
 | `src/run_all.py` | Chạy tất cả tự động | Gọi tuần tự từ Bước 1 đến Bước 5 chỉ bằng một câu lệnh duy nhất. |
+| `web/server.py` & `web/static/index.html` | Giao diện Web SCADA Demo | Server FastAPI + giao diện web offline (trực quan hóa cảm biến, upload CSV, Audit Trace, tải CSV kết quả). |
+| `run_web_demo.bat` | Khởi chạy nhanh Web Demo | File nhấp đúp trên Windows để bật `http://127.0.0.1:8000` và tự mở trình duyệt. |
 | `tests/test_pipeline.py` | Kiểm thử tự động code | Xác minh `StandardScaler` không rò rỉ từ Test sang Train và tính `diff1` không bị nhảy sai ở ranh giới giữa hai file. |
 
 ---
@@ -230,6 +232,13 @@ Sau đó mở trình duyệt truy cập: `http://127.0.0.1:8000`
    - Có thể mở thêm `F12 -> Network` trên trình duyệt để thấy API `POST /api/analyze-upload` hoặc `/api/analyze-preset` chạy trực tiếp.
 3. **Tab 2 – So sánh 4 Thuật toán (Baseline vs Tối ưu):** Biểu đồ đối chiếu F1-score, bảng chỉ số đầy đủ và bảng phát hiện `17/17` kịch bản tấn công mới.
 4. **Tab 3 & Tab 4:** Tổng quan kiến trúc 4 phân hệ `HAI-21.03`, thống kê EDA và thư viện 9 biểu đồ chất lượng cao.
+
+### Lưu ý khi tự tay sửa file CSV bằng Excel để kiểm chứng mô hình:
+- **Sửa cột nào và sửa như thế nào thì mô hình báo `Attack`?**
+  - Mô hình dự đoán dựa trên **Top 50 đặc trưng động học** (tốc độ biến thiên `diff1`, độ rung lắc 5 giây `rstd5`, độ lệch 30 giây `dev30`, sai lệch van `D - Z`).
+  - Nếu bạn sửa **mạnh và rõ rệt** một trong các cảm biến/van quan trọng của phân hệ `P1` (ví dụ `P1_LCV01D` từ ~`12` nhảy lên `60–80`, `P1_PCV01D`, `P1_LIT01` từ ~`400` nhảy lên `520`, hoặc `P1_FT01`) trong **một đoạn `10–30` dòng liên tiếp** $\rightarrow$ Web sẽ bật vùng đỏ cảnh báo `Attack` ngay tại đoạn đó (lưu ý nếu chỉ sửa gắt đúng 1 dòng đơn lẻ, cửa sổ trượt 5 giây có thể khiến cảnh báo lan nhẹ `2–5` giây kề sau).
+  - Nếu bạn chỉ sửa nhẹ trong biên độ dao động tự nhiên (ví dụ `402.1` thành `402.5`) hoặc sửa vào `19` cột hằng số đã bị lọc bỏ (`P1_STSP`, `P2_ASD`...) $\rightarrow$ mô hình **vẫn giữ `Normal`**, chứng minh không bị báo động giả bởi nhiễu nhỏ.
+- **Lưu ý kỹ thuật khi dùng Microsoft Excel:** Khi Save file `.csv` trên Excel, hãy chọn định dạng **CSV (Comma delimited)** và bảo đảm dấu phân cách cột vẫn là dấu phẩy `,` (tránh trường hợp Excel đổi thành dấu `;` theo cài đặt vùng Windows).
 
 *(Tùy chọn nâng cao qua CLI: có thể chạy thêm `.\.venv\Scripts\python.exe -m src.predict --input data\raw\hai-21.03\test4.csv.gz` và `.\.venv\Scripts\python.exe -m src.episode_analysis`.)*
 

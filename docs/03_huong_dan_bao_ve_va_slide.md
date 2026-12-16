@@ -13,7 +13,7 @@
 10. **Slide 10 – Kịch bản Thực nghiệm 2 (Tối ưu hóa):** Cải thiện thông qua đặc trưng thời gian, chọn lọc đặc trưng, tinh chỉnh siêu tham số & cân bằng lớp (`optimized_confusion_matrices.png`).
 11. **Slide 11 – So sánh Trước & Sau Tối ưu:** Biểu đồ `baseline_vs_optimized.png`, `top_feature_importances.png`.
 12. **Slide 12 – Đánh giá Hiệu năng Thời gian & Báo động giả:** So sánh Train/Predict Time và False Positive Rate trên `train1`.
-13. **Slide 13 – Demo Chương trình Thực tế:** Chạy `src/predict.py` trên dữ liệu cảm biến kiểm thử, hiển thị cảnh báo tấn công.
+13. **Slide 13 – Demo Chương trình Thực tế:** Mở Giao diện Web SCADA offline (`http://127.0.0.1:8000` qua `run_web_demo.bat`), phân tích `test4.csv.gz`, bật "Mô phỏng Thời gian thực", kiểm chứng tải/upload CSV không nhãn và bảng phát hiện `17/17` kịch bản tấn công mới.
 14. **Slide 14 – Kết luận đạt được đối chiếu 6 tiêu chí Đề cương.**
 15. **Slide 15 – Hạn chế & Hướng phát triển:** Mô hình chuỗi sâu (LSTM/Autoencoder), phát hiện thời gian thực, phân loại đa lớp phân hệ.
 16. **Slide 16 – Lời cảm ơn & Q&A.**
