@@ -201,18 +201,25 @@ Kết quả chuẩn: `All pipeline integrity tests passed!`
 
 ---
 
-## 9. Kịch bản chạy Demo trực tiếp khi bảo vệ
+## 9. Kịch bản chạy Demo Trực tiếp trên Web khi Bảo vệ
 
-Khi Hội đồng yêu cầu chạy thử chương trình trực tiếp (không cần huấn luyện lại từ đầu vì mô hình đã được lưu sẵn tại `models/best_model.joblib`), chỉ cần gõ **2 lệnh** sau:
+Hệ thống đã tích hợp sẵn **Giao diện Web SCADA Giám sát & Phát hiện Tấn công Mạng** ([web/server.py](web/server.py) + [web/static/index.html](web/static/index.html)), hoạt động **100% offline** không cần mạng Internet tại phòng bảo vệ:
 
+### Cách 1 (Nhanh nhất): Nhấp đúp vào file `run_web_demo.bat`
+Hoặc chạy trong PowerShell tại thư mục dự án:
 ```powershell
-.\.venv\Scripts\python.exe -m src.predict --input data\raw\hai-21.03\test4.csv.gz --output results\metrics\predictions_test4.csv
-.\.venv\Scripts\python.exe -m src.episode_analysis
+.\.venv\Scripts\python.exe -m uvicorn web.server:app --host 127.0.0.1 --port 8000
 ```
-- Lệnh 1 đọc `39,601` mẫu cảm biến từ `test4.csv.gz`, dự đoán bằng **Random Forest tối ưu** trong chưa đầy `1` giây và in ra số cảnh báo tấn công (`909` mẫu, `2.30%`).
-- Lệnh 2 chứng minh khả năng phát hiện **`17 / 17` (`100.0%`)** kịch bản tấn công mới trên `test4` và `test5`.
+Sau đó mở trình duyệt truy cập: `http://127.0.0.1:8000`
 
-*(Xem hướng dẫn chi tiết lời thoại bảo vệ từng phút tại `docs/04_kich_ban_thuyet_trinh_va_demo.md`.)*
+### Các chức năng trình diễn trên Web trước Hội đồng:
+1. **Tab 1 – Demo Giám sát & Dự đoán Trực tiếp:**
+   - Tự động chạy mô hình **Random Forest tối ưu** trên tập kiểm thử độc lập `test4.csv.gz` (`39,601` mẫu cảm biến) và hiển thị tức thì KPI (`Accuracy = 98.88%`, `F1-score = 0.7861`, `Precision = 0.893`, `Recall = 0.702`, `FPR = 0.252%`, thời gian suy luận `~78 ms`).
+   - Cho phép chuyển đổi linh hoạt giữa `test4.csv.gz`, `test5.csv.gz`, `train1.csv.gz` (kiểm chứng `0.072%` báo động giả) hoặc **tải lên file `.csv` / `.csv.gz` bất kỳ**, chuyển đổi cả 4 mô hình (`Random Forest`, `Decision Tree`, `SVM`, `KNN`), xem đồ thị cảm biến + vùng cảnh báo đỏ đối chiếu với nhãn thực tế, ma trận nhầm lẫn và bấm nút **"Mô phỏng Thời gian thực"**.
+2. **Tab 2 – So sánh 4 Thuật toán (Baseline vs Tối ưu):** Biểu đồ đối chiếu F1-score, bảng chỉ số đầy đủ và bảng phát hiện `17/17` kịch bản tấn công mới.
+3. **Tab 3 & Tab 4:** Tổng quan kiến trúc 4 phân hệ `HAI-21.03`, thống kê EDA và thư viện 9 biểu đồ chất lượng cao.
+
+*(Tùy chọn nâng cao qua CLI: có thể chạy thêm `.\.venv\Scripts\python.exe -m src.predict --input data\raw\hai-21.03\test4.csv.gz` và `.\.venv\Scripts\python.exe -m src.episode_analysis`.)*
 
 ---
 

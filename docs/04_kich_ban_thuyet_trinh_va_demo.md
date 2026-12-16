@@ -15,13 +15,12 @@ Tài liệu này dành cho người trình bày trước Hội đồng (có th�
   - Trình bày trung thực phát hiện thú vị: ở Baseline, `Random Forest` bị overfitting mức tải ngày cũ (`F1 = 0.2330`, `FPR = 9.423%`), `SVM` tốt nhất Baseline (`F1 = 0.6008`).
   - Trình bày giải pháp kỹ thuật: tạo đặc trưng bất biến theo miền (`diff1`, `rstd5`, `dev30`, sai lệch `D - Z`), chọn top `50` đặc trưng, tinh chỉnh bằng `GroupKFold`.
   - Chốt kết quả bứt phá: **Random Forest tối ưu** đạt `F1 = 0.7419`, `Accuracy = 0.9884`, `FPR = 0.305%` (`0.072%` trên `train1`), tốc độ `0.289s`, phát hiện **`17/17` (`100%`)** kịch bản tấn công mới.
-- **Phút 7 – 9 (Slide 13): Demo trực tiếp trên PowerShell**
-  - Mở terminal tại thư mục dự án, chạy 2 lệnh:
-    ```powershell
-    .\.venv\Scripts\python.exe -m src.predict --input data\raw\hai-21.03\test4.csv.gz --output results\metrics\predictions_test4.csv
-    .\.venv\Scripts\python.exe -m src.episode_analysis
-    ```
-  - Chỉ cho Hội đồng thấy chương trình đọc `39,601` mẫu cảm biến của `test4.csv.gz` trong chưa đầy `1s`, xuất cảnh báo và chứng minh phát hiện `17/17` kịch bản tấn công.
+- **Phút 7 – 9 (Slide 13): Demo trực tiếp trên Giao diện Web SCADA (`http://127.0.0.1:8000`)**
+  - Khởi động sẵn bằng file `run_web_demo.bat` (hoặc `.\.venv\Scripts\python.exe -m uvicorn web.server:app --host 127.0.0.1 --port 8000`).
+  - Trình diễn trực tiếp trên trình duyệt:
+    1. Chạy dự đoán `test4.csv.gz` bằng **Random Forest tối ưu** — chỉ vào các thẻ KPI (`39,601` mẫu, `909` cảnh báo, `Accuracy 98.88%`, `F1 = 0.7861`, suy luận `<100 ms`), đồ thị cảm biến có vùng cảnh báo đỏ trùng khớp với nhãn tấn công gốc và Ma trận nhầm lẫn.
+    2. Bấm **"Mô phỏng Thời gian thực"** để trình chiếu cảnh báo nhấp nháy theo thời gian thực như hệ thống SCADA thực tế.
+    3. Chuyển sang `train1.csv.gz` hoặc **Tab 2** để cho Hội đồng thấy bảng đối chiếu 4 thuật toán và kết quả phát hiện **`17/17` (`100%`)** kịch bản tấn công mới.
 - **Phút 9 – 10 (Slide 14–16): Hạn chế, Hướng phát triển & Kết luận**
   - Nêu rõ giới hạn phạm vi đề cương (chưa chạy trên nhà máy thật, chưa tự động ngăn chặn) và hướng phát triển (LSTM/Autoencoder, giám sát thời gian thực).
 
@@ -30,4 +29,4 @@ Tài liệu này dành cho người trình bày trước Hội đồng (có th�
 ## 2. Checklist kiểm tra trước khi vào phòng bảo vệ
 1. Kiểm tra file `report/Slide_Bao_Ve_DATN_Tran_Nhat_Minh.pptx` mở được bình thường, font chữ không bị vỡ.
 2. Kiểm tra file `report/Bao_cao_DATN_Tran_Nhat_Minh.docx` đã cập nhật số trang Mục lục tự động trong Microsoft Word (`Chuột phải vào Mục lục -> Update Field -> Update entire table`).
-3. Chạy thử trước 2 lệnh demo ở mục 1 để chắc chắn máy chạy trơn tru trong 2–3 giây.
+3. Chạy thử trước `run_web_demo.bat` và kiểm tra trang `http://127.0.0.1:8000` chạy mượt trước khi vào phòng bảo vệ.

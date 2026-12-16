@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ICS Cyberattack Detection — HAI-21.03 SCADA Console</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121c2e;
+      --panel-2: #18253b;
+      --border: #253654;
+      --text: #e6eef8;
+      --muted: #93a6c4;
+      --accent: #38bdf8;
+      --teal: #2dd4bf;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .topbar {
+      background: linear-gradient(90deg, #0f172a, #172554);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.2px;
+      color: #ffffff;
+    }
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 12.5px;
+      color: #93c5fd;
+    }
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.7);
+      color: var(--text);
+    }
+    .pill.ok { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(34,197,94,0.12); }
+    .pill.alert { border-color: rgba(239,68,68,0.55); color: #fca5a5; background: rgba(239,68,68,0.16); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 24px 0;
+      background: #0e1627;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px 8px 0 0;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .tab-btn.active {
+      background: var(--bg);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .controls-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 210px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    select, input[type="file"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13.5px;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; }
+    .btn-teal { background: linear-gradient(135deg, #0d9488, #059669); color: #fff; }
+    .btn-amber { background: #b45309; color: #fff; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .kpi .k-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi .k-val { font-size: 24px; font-weight: 700; margin-top: 4px; color: #fff; }
+    .kpi .k-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .kpi.danger .k-val { color: #f87171; }
+    .kpi.good .k-val { color: #4ade80; }
+    .kpi.info .k-val { color: #38bdf8; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .grid-equal {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) {
+      .grid-2, .grid-equal { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 15.5px;
+      color: #f8fafc;
+    }
+    .sensor-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .s-pill {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .s-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    canvas.chart-canvas {
+      width: 100%;
+      height: 310px;
+      display: block;
+      background: #0d1524;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .legend-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .cm-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .cm-cell {
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .cm-cell .cm-num { font-size: 22px; font-weight: 700; }
+    .cm-cell .cm-lbl { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    .cm-tn { background: rgba(34, 197, 94, 0.12); border-color: rgba(34,197,94,0.35); }
+    .cm-tp { background: rgba(56, 189, 248, 0.14); border-color: rgba(56,189,248,0.4); }
+    .cm-fp { background: rgba(245, 158, 11, 0.13); border-color: rgba(245,158,11,0.38); }
+    .cm-fn { background: rgba(239, 68, 68, 0.14); border-color: rgba(239,68,68,0.4); }
+
+    .table-wrap { overflow-x: auto; max-height: 380px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      white-space: nowrap;
+    }
+    th {
+      background: #162238;
+      color: #cbd5e1;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 600;
+    }
+    td:first-child, th:first-child { text-align: left; }
+    tr:hover td { background: rgba(255,255,255,0.03); }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .tag-normal { background: rgba(34,197,94,0.15); color: #86efac; }
+    .tag-attack { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+    .live-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+      gap: 16px;
+    }
+    .gallery-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .gallery-card img {
+      width: 100%;
+      border-radius: 8px;
+      background: #fff;
+      cursor: zoom-in;
+    }
+    .gallery-card p { margin: 8px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+
+    .loader {
+      display: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .loader.show { display: inline-block; }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>HỆ THỐNG GIÁM SÁT & PHÁT HIỆN TẤN CÔNG MẠNG CÔNG NGHIỆP (HAI-21.03)</h1>
+      <p id="proj-sub">Đồ án Tốt nghiệp CNTT — SV: Trần Nhật Minh (1771020478) | GVHD: Th.s Vũ Hải Canh</p>
+    </div>
+    <div class="badge-row">
+      <span id="live-status-pill" class="pill ok">TRẠNG THÁI: SẴN SÀNG</span>
+      <span class="pill">Hệ thống: Boiler P1 • Turbine P2 • Water P3 • HIL P4</span>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-live">1. Demo Giám sát & Dự đoán Trực tiếp</button>
+    <button class="tab-btn" data-tab="tab-compare">2. So sánh 4 Thuật toán (Baseline vs Tối ưu)</button>
+    <button class="tab-btn" data-tab="tab-eda">3. Phân tích Dữ liệu & Kiến trúc HAI-21.03</button>
+    <button class="tab-btn" data-tab="tab-figures">4. Thư viện Biểu đồ Thực nghiệm</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: LIVE DEMO -->
+    <section id="tab-live" class="tab-pane active">
+      <div class="controls-card">
+        <div class="field">
+          <label for="preset-select">Chọn dữ liệu cảm biến HAI-21.03 có sẵn</label>
+          <select id="preset-select"></select>
+        </div>
+        <div class="field">
+          <label for="model-select">Chọn mô hình Học máy (đã tối ưu)</label>
+          <select id="model-select"></select>
+        </div>
+        <button id="btn-run-preset" class="btn btn-primary">Chạy Phát hiện trên Dataset</button>
+
+        <div class="field" style="margin-left:auto;">
+          <label for="file-upload">Hoặc tải lên tệp CSV / CSV.GZ cảm biến mới</label>
+          <input id="file-upload" type="file" accept=".csv,.gz" />
+        </div>
+        <button id="btn-run-upload" class="btn btn-teal">Phân tích File Tải lên</button>
+        <span id="loading-ind" class="loader">Đang xử lý & suy luận...</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi info">
+          <div class="k-label">TỔNG MẪU CẢM BIẾN</div>
+          <div id="kpi-total" class="k-val">—</div>
+          <div id="kpi-source" class="k-sub">Chưa chạy</div>
+        </div>
+        <div class="kpi danger">
+          <div class="k-label">CẢNH BÁO TẤN CÔNG (PREDICTED)</div>
+          <div id="kpi-attacks" class="k-val">—</div>
+          <div id="kpi-atk-rate" class="k-sub">—</div>
+        </div>
+        <div class="kpi good">
+          <div class="k-label">ĐỘ CHÍNH XÁC / F1-SCORE</div>
+          <div id="kpi-f1" class="k-val">—</div>
+          <div id="kpi-acc" class="k-sub">So với nhãn gốc</div>
+        </div>
+        <div class="kpi">
+          <div class="k-label">PRECISION / RECALL</div>
+          <div id="kpi-pr" class="k-val">—</div>
+          <div id="kpi-fpr" class="k-sub">FPR: —</div>
+        </div>
+        <div class="kpi info">
+          <div class="k-label">TỐC ĐỘ XỬ LÝ (INFERENCE)</div>
+          <div id="kpi-speed" class="k-val">—</div>
+          <div id="kpi-fe-time" class="k-sub">Feature Eng: —</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Đồ thị Tín hiệu Cảm biến & Vùng Cảnh báo Tấn công</h2>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button id="btn-replay" class="btn btn-amber" style="padding:6px 12px; font-size:12px;">Mô phỏng Thời gian thực</button>
+            </div>
+          </div>
+          <div id="sensor-pills" class="sensor-pills" style="margin-bottom:10px;"></div>
+          <canvas id="sensor-canvas" class="chart-canvas" width="900" height="310"></canvas>
+          <div class="legend-row">
+            <span><span class="legend-dot" style="background:#38bdf8;"></span>Giá trị cảm biến thực tế</span>
+            <span><span class="legend-dot" style="background:rgba(239,68,68,0.45);"></span>Mô hình dự đoán Attack (1)</span>
+            <span><span class="legend-dot" style="background:#f59e0b;"></span>Nhãn tấn công gốc (Ground Truth)</span>
+          </div>
+          <div class="live-banner">
+            <span id="replay-text">Nhấn "Mô phỏng Thời gian thực" để xem dòng dữ liệu SCADA chạy từng giây.</span>
+            <span id="replay-alert" class="tag tag-normal">NORMAL</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Ma trận Nhầm lẫn (Confusion Matrix)</h2>
+            <span id="cm-model-badge" class="pill">—</span>
+          </div>
+          <div class="cm-grid">
+            <div class="cm-cell cm-tn">
+              <div id="cm-tn" class="cm-num">—</div>
+              <div class="cm-lbl">TN — Bình thường đúng</div>
+            </div>
+            <div class="cm-cell cm-fp">
+              <div id="cm-fp" class="cm-num">—</div>
+              <div class="cm-lbl">FP — Cảnh báo giả</div>
+            </div>
+            <div class="cm-cell cm-fn">
+              <div id="cm-fn" class="cm-num">—</div>
+              <div class="cm-lbl">FN — Bỏ sót tấn công</div>
+            </div>
+            <div class="cm-cell cm-tp">
+              <div id="cm-tp" class="cm-num">—</div>
+              <div class="cm-lbl">TP — Phát hiện đúng</div>
+            </div>
+          </div>
+          <div style="margin-top:14px; font-size:12.5px; color:var(--muted);" id="episode-summary-box">
+            Số đợt tấn công phát hiện / thực tế: —
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-head"><h2>Các đợt Tấn công Phát hiện được</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>#</th><th>Bắt đầu</th><th>Kết thúc</th><th>Thời lượng (s)</th></tr>
+              </thead>
+              <tbody id="tbody-pred-episodes"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Mẫu Dữ liệu Cảnh báo Chi tiết</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Dòng</th><th>Thời gian</th><th>LIT01</th><th>FT01</th><th>LCV01D</th><th>Dự đoán</th><th>Thực tế</th></tr>
+              </thead>
+              <tbody id="tbody-preview-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: COMPARE MODELS -->
+    <section id="tab-compare" class="tab-pane">
+      <div class="card">
+        <div class="card-head">
+          <h2>Biểu đồ Đối chiếu F1-score: Baseline vs Tối ưu hóa (4 Thuật toán)</h2>
+        </div>
+        <canvas id="compare-canvas" class="chart-canvas" width="1200" height="300"></canvas>
+        <div class="legend-row">
+          <span><span class="legend-dot" style="background:#64748b;"></span>Baseline (60 cảm biến thô)</span>
+          <span><span class="legend-dot" style="background:#2dd4bf;"></span>Tối ưu hóa (50 đặc trưng bất biến + GroupKFold)</span>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-head"><h2>Kịch bản 1: Baseline (Test độc lập test4+test5)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Thuật toán</th><th>Acc</th><th>Prec</th><th>Rec</th><th>F1</th><th>FPR Test</th><th>Train(s)</th><th>Pred(s)</th></tr></thead>
+              <tbody id="tbody-baseline"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Kịch bản 2: Sau Tối ưu hóa (Test độc lập test4+test5)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Thuật toán</th><th>Acc</th><th>Prec</th><th>Rec</th><th>F1</th><th>FPR Test</th><th>FPR train1</th><th>Pred(s)</th></tr></thead>
+              <tbody id="tbody-optimized"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Kết quả Phát hiện 17/17 Kịch bản Tấn công mới (Random Forest tối ưu)</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Tệp</th><th>Bắt đầu</th><th>Kết thúc</th><th>Thời lượng (s)</th><th>Giây phát hiện</th><th>Độ phủ (%)</th><th>Trạng thái</th></tr></thead>
+            <tbody id="tbody-ep17"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EDA & ARCHITECTURE -->
+    <section id="tab-eda" class="tab-pane">
+      <div class="kpi-grid" id="eda-kpis"></div>
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-head"><h2>Kiến trúc 1 Hệ thống duy nhất: HAI-21.03 Testbed</h2></div>
+          <ul style="color:var(--muted); font-size:14px; padding-left:20px; line-height:1.7;">
+            <li><strong style="color:#fff;">P1 – Boiler Process (Emerson Ovation DCS):</strong> Trao đổi nhiệt áp suất thấp, điều khiển lưu lượng, mức nước, áp suất và nhiệt độ.</li>
+            <li><strong style="color:#fff;">P2 – Turbine Process (GE Mark VIe DCS):</strong> Mô phỏng trục quay tua-bin tốc độ cao.</li>
+            <li><strong style="color:#fff;">P3 – Water Treatment (Siemens S7-300 PLC):</strong> Bơm/xả nước giữa bể chứa trên và dưới.</li>
+            <li><strong style="color:#fff;">P4 – HIL Simulation (dSPACE SCALEXIO + S7-1500 PLC):</strong> Đồng bộ qua giao thức OPC-UA.</li>
+            <li><strong style="color:#fff;">Tách dữ liệu chống rò rỉ:</strong> Huấn luyện trên <code>test1..test3</code> (33 kịch bản), kiểm thử trên <code>test4..test5</code> (17 kịch bản hoàn toàn mới), kiểm chứng báo động giả trên <code>train1</code> (60 giờ bình thường).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>Thống kê Chi tiết từng Tệp Dữ liệu HAI-21.03</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Tệp</th><th>Tổng mẫu</th><th>Bình thường</th><th>Tấn công</th><th>Tỷ lệ (%)</th></tr></thead>
+              <tbody id="tbody-eda-files"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: FIGURES GALLERY -->
+    <section id="tab-figures" class="tab-pane">
+      <div id="figures-gallery" class="gallery-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    let OVERVIEW = null;
+    let CURRENT_DATA = null;
+    let ACTIVE_SENSOR = null;
+    let REPLAY_TIMER = null;
+    let REPLAY_IDX = 0;
+
+    function fmtNum(v) { return v == null ? "—" : Number(v).toLocaleString("en-US"); }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "tab-compare" && OVERVIEW) drawCompareChart();
+        if (btn.dataset.tab === "tab-live" && CURRENT_DATA) drawSensorChart();
+      });
+    });
+
+    function stopReplay() {
+      if (REPLAY_TIMER) { clearInterval(REPLAY_TIMER); REPLAY_TIMER = null; }
+      document.getElementById("btn-replay").textContent = "Mô phỏng Thời gian thực";
+    }
+
+    function setLoading(flag) {
+      document.getElementById("loading-ind").classList.toggle("show", flag);
+      document.getElementById("btn-run-preset").disabled = flag;
+      document.getElementById("btn-run-upload").disabled = flag;
+    }
+
+    async function loadOverview() {
+      const res = await fetch("/api/overview");
+      OVERVIEW = await res.json();
+
+      const presetSel = document.getElementById("preset-select");
+      presetSel.innerHTML = "";
+      const labels = {
+        "test4.csv.gz": "test4.csv.gz (Kiểm thử độc lập - 5 kịch bản mới)",
+        "test5.csv.gz": "test5.csv.gz (Kiểm thử độc lập - 12 kịch bản mới)",
+        "train1.csv.gz": "train1.csv.gz (60h thuần Bình thường - kiểm tra FPR)",
+        "test1.csv.gz": "test1.csv.gz (5 kịch bản trong tập Train)",
+        "test2.csv.gz": "test2.csv.gz (20 kịch bản trong tập Train)",
+        "test3.csv.gz": "test3.csv.gz (8 kịch bản trong tập Train)",
+      };
+      OVERVIEW.datasets.forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f;
+        opt.textContent = labels[f] || f;
+        if (f === "test4.csv.gz") opt.selected = true;
+        presetSel.appendChild(opt);
+      });
+
+      const modelSel = document.getElementById("model-select");
+      modelSel.innerHTML = "";
+      OVERVIEW.models.forEach(m => {
+        const opt = document.createElement("option");
+        opt.value = m;
+        opt.textContent = m === "Random Forest" ? `${m} (Khuyên dùng - F1=0.7419)` : m;
+        modelSel.appendChild(opt);
+      });
+
+      renderComparisonTables();
+      renderEdaTab();
+      renderGalleryTab();
+    }
+
+    function renderComparisonTables() {
+      const fill = (tbodyId, list, isOpt) => {
+        const tb = document.getElementById(tbodyId);
+        tb.innerHTML = list.map(r => `
+          <tr>
+            <td><strong>${r.model}</strong></td>
+            <td>${r.accuracy.toFixed(4)}</td>
+            <td>${r.precision.toFixed(4)}</td>
+            <td>${r.recall.toFixed(4)}</td>
+            <td><strong style="color:${isOpt ? '#2dd4bf' : '#93c5fd'}">${r.f1_score.toFixed(4)}</strong></td>
+            <td>${r.false_positive_rate_pct.toFixed(3)}%</td>
+            <td>${isOpt ? r.normal_val_fpr_pct.toFixed(3) + '%' : r.train_time_sec}</td>
+            <td>${r.predict_time_sec}s</td>
+          </tr>
+        `).join("");
+      };
+      fill("tbody-baseline", OVERVIEW.baseline, false);
+      fill("tbody-optimized", OVERVIEW.optimized, true);
+
+      document.getElementById("tbody-ep17").innerHTML = OVERVIEW.episodes_test4_test5.map(ep => `
+        <tr>
+          <td>${ep.episode_id}</td>
+          <td>${ep.source_file}</td>
+          <td>${ep.start_time}</td>
+          <td>${ep.end_time}</td>
+          <td>${ep.duration_sec}</td>
+          <td>${ep.detected_seconds}</td>
+          <td><strong>${ep.coverage_pct}%</strong></td>
+          <td><span class="tag tag-normal">${ep.detected ? 'ĐÃ PHÁT HIỆN' : 'BỎ SÓT'}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function sizeCanvasHiDPI(canvas, logicalHeight = 310) {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(320, Math.round(rect.width || 800));
+      canvas.width = w;
+      canvas.height = logicalHeight;
+      return { W: w, H: logicalHeight };
+    }
+
+    function drawCompareChart() {
+      const canvas = document.getElementById("compare-canvas");
+      const { W, H } = sizeCanvasHiDPI(canvas, 300);
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, W, H);
+
+      const base = OVERVIEW.baseline;
+      const opt = OVERVIEW.optimized;
+      const padL = 70, padR = 30, padT = 30, padB = 50;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+
+      ctx.strokeStyle = "#253654";
+      ctx.fillStyle = "#93a6c4";
+      ctx.font = "12px Segoe UI";
+      for (let g = 0; g <= 5; g++) {
+        const val = g * 0.2;
+        const y = padT + plotH - val * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        ctx.fillText(val.toFixed(1), 28, y + 4);
+      }
+
+      const n = base.length;
+      const groupW = plotW / n;
+      const barW = Math.min(58, groupW * 0.28);
+
+      base.forEach((b, i) => {
+        const o = opt.find(x => x.model === b.model) || b;
+        const cx = padL + i * groupW + groupW / 2;
+
+        const h1 = b.f1_score * plotH;
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(cx - barW - 4, padT + plotH - h1, barW, h1);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillText(b.f1_score.toFixed(3), cx - barW - 2, padT + plotH - h1 - 6);
+
+        const h2 = o.f1_score * plotH;
+        ctx.fillStyle = "#2dd4bf";
+        ctx.fillRect(cx + 4, padT + plotH - h2, barW, h2);
+        ctx.fillStyle = "#5eead4";
+        ctx.fillText(o.f1_score.toFixed(3), cx + 6, padT + plotH - h2 - 6);
+
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "bold 13px Segoe UI";
+        ctx.textAlign = "center";
+        ctx.fillText(b.model, cx, H - 18);
+        ctx.textAlign = "left";
+        ctx.font = "12px Segoe UI";
+      });
+    }
+
+    function renderEdaTab() {
+      const eda = OVERVIEW.eda;
+      const all = eda.all_labeled_files;
+      document.getElementById("eda-kpis").innerHTML = `
+        <div class="kpi info"><div class="k-label">TỔNG MẪU CÓ NHÃN</div><div class="k-val">${fmtNum(all.rows)}</div><div class="k-sub">test1..test5 (1Hz)</div></div>
+        <div class="kpi"><div class="k-label">CẢM BIẾN & CƠ CẤU</div><div class="k-val">${all.sensor_features}</div><div class="k-sub">60 hoạt động / 19 hằng số</div></div>
+        <div class="kpi danger"><div class="k-label">TỔNG ĐỢT TẤN CÔNG</div><div class="k-val">${eda.total_attack_episodes}</div><div class="k-sub">33 Train + 17 Test</div></div>
+        <div class="kpi good"><div class="k-label">GIÁ TRỊ THIẾU / TRÙNG</div><div class="k-val">0 / 0</div><div class="k-sub">Dữ liệu sạch 100%</div></div>
+      `;
+
+      const files = {
+        ...eda.normal_baseline_file.per_file,
+        ...all.per_file,
+      };
+      document.getElementById("tbody-eda-files").innerHTML = Object.entries(files).map(([name, s]) => `
+        <tr>
+          <td><strong>${name}</strong></td>
+          <td>${fmtNum(s.rows)}</td>
+          <td>${fmtNum(s.normal)}</td>
+          <td>${fmtNum(s.attack)}</td>
+          <td>${s.attack_pct}%</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderGalleryTab() {
+      const titles = {
+        "eda_class_distribution.png": "Phân bố mẫu Normal vs Attack (test1 - test5)",
+        "eda_subprocess_attacks.png": "Số mẫu tấn công theo phân hệ P1, P2, P3",
+        "eda_sensor_timeline_test1.png": "Biến động cảm biến tại thời điểm tấn công (test1)",
+        "baseline_confusion_matrices.png": "Ma trận nhầm lẫn Kịch bản Baseline",
+        "baseline_comparison.png": "So sánh chỉ số & thời gian Kịch bản Baseline",
+        "top_feature_importances.png": "Top 15 đặc trưng động học bất biến quan trọng nhất",
+        "optimized_confusion_matrices.png": "Ma trận nhầm lẫn sau Tối ưu hóa",
+        "optimized_comparison.png": "So sánh chỉ số & thời gian sau Tối ưu hóa",
+        "baseline_vs_optimized.png": "Đối chiếu F1-score & FPR trước và sau Tối ưu",
+      };
+      document.getElementById("figures-gallery").innerHTML = OVERVIEW.figures.map(f => `
+        <div class="gallery-card">
+          <a href="/api/figures/${f}" target="_blank">
+            <img src="/api/figures/${f}" alt="${f}" />
+          </a>
+          <p>${titles[f] || f}</p>
+        </div>
+      `).join("");
+    }
+
+    function renderAnalysisResult(data) {
+      stopReplay();
+      CURRENT_DATA = data;
+
+      document.getElementById("kpi-total").textContent = fmtNum(data.total_samples);
+      document.getElementById("kpi-source").textContent = `${data.source_name} (${data.model_name})`;
+      document.getElementById("kpi-attacks").textContent = fmtNum(data.predicted_attacks);
+      document.getElementById("kpi-atk-rate").textContent = `${data.attack_rate_pct}% tổng mẫu (${data.predicted_episodes_count} đợt)`;
+      document.getElementById("kpi-speed").textContent = `${data.predict_time_ms} ms`;
+      document.getElementById("kpi-fe-time").textContent = `Tiền xử lý + FE: ${data.feature_time_ms} ms`;
+      document.getElementById("cm-model-badge").textContent = data.model_name;
+
+      const statusPill = document.getElementById("live-status-pill");
+      if (data.predicted_attacks > 0) {
+        statusPill.className = "pill alert";
+        statusPill.textContent = `CẢNH BÁO: PHÁT HIỆN ${fmtNum(data.predicted_attacks)} MẪU TẤN CÔNG`;
+      } else {
+        statusPill.className = "pill ok";
+        statusPill.textContent = "HỆ THỐNG BÌNH THƯỜNG (0 CẢNH BÁO)";
+      }
+
+      if (data.has_ground_truth && data.metrics) {
+        const m = data.metrics;
+        document.getElementById("kpi-f1").textContent = `${m.f1_score.toFixed(4)}`;
+        document.getElementById("kpi-acc").textContent = `Accuracy: ${(m.accuracy * 100).toFixed(2)}%`;
+        document.getElementById("kpi-pr").textContent = `${m.precision.toFixed(3)} / ${m.recall.toFixed(3)}`;
+        document.getElementById("kpi-fpr").textContent = `FPR: ${m.fpr_pct}% (FP=${fmtNum(m.fp)})`;
+        document.getElementById("cm-tn").textContent = fmtNum(m.tn);
+        document.getElementById("cm-fp").textContent = fmtNum(m.fp);
+        document.getElementById("cm-fn").textContent = fmtNum(m.fn);
+        document.getElementById("cm-tp").textContent = fmtNum(m.tp);
+        document.getElementById("episode-summary-box").textContent =
+          `Thực tế có ${data.actual_episodes_count} đợt tấn công (${fmtNum(m.actual_attacks)} giây) | Mô hình tạo ${data.predicted_episodes_count} cụm cảnh báo.`;
+      } else {
+        document.getElementById("kpi-f1").textContent = "Không có nhãn";
+        document.getElementById("kpi-acc").textContent = "File dự đoán thực tế";
+        document.getElementById("kpi-pr").textContent = "—";
+        document.getElementById("kpi-fpr").textContent = "—";
+        ["cm-tn", "cm-fp", "cm-fn", "cm-tp"].forEach(id => document.getElementById(id).textContent = "—");
+        document.getElementById("episode-summary-box").textContent = `Phát hiện ${data.predicted_episodes_count} cụm cảnh báo tấn công.`;
+      }
+
+      const pillsEl = document.getElementById("sensor-pills");
+      pillsEl.innerHTML = "";
+      data.chart.sensors.forEach((s, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "s-pill" + (idx === 0 ? " active" : "");
+        btn.textContent = s.label;
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".s-pill").forEach(x => x.classList.remove("active"));
+          btn.classList.add("active");
+          ACTIVE_SENSOR = s.id;
+          drawSensorChart();
+        });
+        pillsEl.appendChild(btn);
+      });
+      if (data.chart.sensors.length > 0) ACTIVE_SENSOR = data.chart.sensors[0].id;
+      drawSensorChart();
+
+      document.getElementById("tbody-pred-episodes").innerHTML =
+        data.predicted_episodes.length === 0
+          ? `<tr><td colspan="4" style="color:var(--muted);">Không có cảnh báo tấn công nào</td></tr>`
+          : data.predicted_episodes.map(ep => `
+            <tr>
+              <td>${ep.id}</td>
+              <td>${ep.start_time}</td>
+              <td>${ep.end_time}</td>
+              <td>${ep.duration_sec}s</td>
+            </tr>
+          `).join("");
+
+      document.getElementById("tbody-preview-rows").innerHTML = data.preview_rows.map(r => `
+        <tr>
+          <td>${fmtNum(r.row)}</td>
+          <td>${r.time}</td>
+          <td>${r.P1_LIT01 ?? "—"}</td>
+          <td>${r.P1_FT01 ?? "—"}</td>
+          <td>${r.P1_LCV01D ?? "—"}</td>
+          <td><span class="tag ${r.predicted === 'Attack' ? 'tag-attack' : 'tag-normal'}">${r.predicted}</span></td>
+          <td>${r.actual ? `<span class="tag ${r.actual === 'Attack' ? 'tag-attack' : 'tag-normal'}">${r.actual}</span>` : "—"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function drawSensorChart(cursorIdx = -1) {
+      if (!CURRENT_DATA) return;
+      const canvas = document.getElementById("sensor-canvas");
+      const { W, H } = sizeCanvasHiDPI(canvas, 310);
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, W, H);
+
+      const sensorObj = CURRENT_DATA.chart.sensors.find(s => s.id === ACTIVE_SENSOR) || CURRENT_DATA.chart.sensors[0];
+      if (!sensorObj) return;
+
+      const vals = sensorObj.values;
+      const preds = CURRENT_DATA.chart.predicted;
+      const actual = CURRENT_DATA.chart.actual;
+      const n = vals.length;
+
+      let minV = Math.min(...vals), maxV = Math.max(...vals);
+      if (minV === maxV) { minV -= 1; maxV += 1; }
+      const pad = (maxV - minV) * 0.1;
+      minV -= pad; maxV += pad;
+
+      const padL = 62, padR = 16, padT = 18, padB = 28;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xOf = i => padL + (i / Math.max(n - 1, 1)) * plotW;
+      const yOf = v => padT + plotH - ((v - minV) / (maxV - minV)) * plotH;
+
+      // Grid & Y labels
+      ctx.strokeStyle = "#1f2e47";
+      ctx.fillStyle = "#93a6c4";
+      ctx.font = "11px Segoe UI";
+      for (let g = 0; g <= 4; g++) {
+        const frac = g / 4;
+        const y = padT + plotH - frac * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        const vLabel = (minV + frac * (maxV - minV)).toFixed(1);
+        ctx.fillText(vLabel, 8, y + 4);
+      }
+
+      // Ground Truth subtle amber top bar
+      if (actual) {
+        ctx.fillStyle = "#f59e0b";
+        for (let i = 0; i < n; i++) {
+          if (actual[i] === 1) {
+            ctx.fillRect(xOf(i), padT, Math.max(2, plotW / n), 5);
+          }
+        }
+      }
+
+      // Predicted Attack vertical red bands
+      ctx.fillStyle = "rgba(239, 68, 68, 0.34)";
+      for (let i = 0; i < n; i++) {
+        if (preds[i] === 1) {
+          ctx.fillRect(xOf(i), padT, Math.max(2.5, plotW / n), plotH);
+        }
+      }
+
+      // Sensor waveform
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const x = xOf(i), y = yOf(vals[i]);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      // Replay scanner cursor
+      if (cursorIdx >= 0 && cursorIdx < n) {
+        const cx = xOf(cursorIdx);
+        ctx.strokeStyle = "#2dd4bf";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + plotH); ctx.stroke();
+      }
+
+      // X axis time ticks
+      ctx.fillStyle = "#93a6c4";
+      const times = CURRENT_DATA.chart.times;
+      if (times.length > 0) {
+        ctx.fillText(times[0], padL, H - 8);
+        const mid = Math.floor(times.length / 2);
+        ctx.fillText(times[mid], padL + plotW * 0.45, H - 8);
+        ctx.fillText(times[times.length - 1], W - 135, H - 8);
+      }
+    }
+
+    async function runPreset() {
+      setLoading(true);
+      try {
+        const fd = new FormData();
+        fd.append("filename", document.getElementById("preset-select").value);
+        fd.append("model_name", document.getElementById("model-select").value);
+        const res = await fetch("/api/analyze-preset", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi API");
+        renderAnalysisResult(data);
+      } catch (err) {
+        alert("Lỗi: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function runUpload() {
+      const fileInput = document.getElementById("file-upload");
+      if (!fileInput.files || fileInput.files.length === 0) {
+        alert("Vui lòng chọn file .csv hoặc .csv.gz trước!");
+        return;
+      }
+      setLoading(true);
+      try {
+        const fd = new FormData();
+        fd.append("file", fileInput.files[0]);
+        fd.append("model_name", document.getElementById("model-select").value);
+        const res = await fetch("/api/analyze-upload", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Lỗi API");
+        renderAnalysisResult(data);
+      } catch (err) {
+        alert("Lỗi: " + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    document.getElementById("btn-run-preset").addEventListener("click", runPreset);
+    document.getElementById("btn-run-upload").addEventListener("click", runUpload);
+    document.getElementById("btn-replay").addEventListener("click", () => {
+      if (!CURRENT_DATA) return;
+      if (REPLAY_TIMER) { stopReplay(); drawSensorChart(-1); return; }
+      REPLAY_IDX = 0;
+      document.getElementById("btn-replay").textContent = "Dừng Mô phỏng";
+      REPLAY_TIMER = setInterval(() => {
+        const len = CURRENT_DATA.chart.times.length;
+        if (REPLAY_IDX >= len) REPLAY_IDX = 0;
+        const isAtk = CURRENT_DATA.chart.predicted[REPLAY_IDX] === 1;
+        const t = CURRENT_DATA.chart.times[REPLAY_IDX];
+        document.getElementById("replay-text").textContent =
+          `Đang quét thời điểm ${t} | Mẫu gốc #${CURRENT_DATA.chart.indices[REPLAY_IDX]}`;
+        const badge = document.getElementById("replay-alert");
+        badge.className = "tag " + (isAtk ? "tag-attack" : "tag-normal");
+        badge.textContent = isAtk ? "ATTACK DETECTED!" : "NORMAL OPERATION";
+        drawSensorChart(REPLAY_IDX);
+        REPLAY_IDX += 4;
+      }, 45);
+    });
+
+    window.addEventListener("resize", () => {
+      if (document.getElementById("tab-live").classList.contains("active") && CURRENT_DATA) drawSensorChart();
+      if (document.getElementById("tab-compare").classList.contains("active") && OVERVIEW) drawCompareChart();
+    });
+
+    (async () => {
+      await loadOverview();
+      await runPreset();
+    })();
+  </script>
+</body>
+</html>
