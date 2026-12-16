@@ -391,12 +391,18 @@ def build_chapter_3(doc: Document) -> None:
     add_figure(doc, "eda_subprocess_attacks.png", "Hình 3.2. Phân bố số mẫu tấn công theo từng phân hệ công nghiệp (P1, P2, P3)")
     add_figure(doc, "eda_sensor_timeline_test1.png", "Hình 3.3. Biến động của một số cảm biến tiêu biểu tại các thời điểm xảy ra tấn công (test1)")
 
-    doc.add_heading("3.3. Chiến lược chia dữ liệu chống rò rỉ và Thiết kế Pipeline 5 bước", level=2)
+    doc.add_heading("3.3. Vai trò cột nhãn và Chiến lược chia dữ liệu chống rò rỉ", level=2)
     add_p(
         doc,
-        "Vì 4 thuật toán trong đề cương thuộc nhóm học có giám sát (cần nhãn 0 và 1 khi huấn luyện), trong khi train1..train3 chỉ có dữ liệu bình thường, "
-        "giải pháp sử dụng test1..test3 (33 kịch bản tấn công đầu, ngày 07–14/07/2020) làm tập Huấn luyện và test4..test5 (17 kịch bản hoàn toàn mới, ngày 28–31/07/2020) làm tập Kiểm thử độc lập. "
-        "Cách tách theo tệp/thời gian này loại bỏ hoàn toàn hiện tượng rò rỉ dữ liệu chuỗi thời gian (data leakage). Đồng thời, tập train1 (60 giờ bình thường) được dùng làm phép thử đánh giá độ ổn định cảnh báo giả.",
+        "Trong các tệp dữ liệu HAI-21.03, cột attack (nhận giá trị 0 = Bình thường, 1 = Tấn công) cùng các cột attack_P1, attack_P2, attack_P3 là cột đáp án chuẩn (Ground Truth) "
+        "do nhóm tác giả HAI ghi nhận thời điểm thực hiện tấn công trong phòng thí nghiệm. Khi dự đoán hoặc kiểm thử, hệ thống loại bỏ hoàn toàn các cột nhãn này khỏi dữ liệu đầu vào "
+        "để mô hình chỉ phân tích thuần túy 79 tín hiệu cảm biến/điều khiển; cột attack chỉ được sử dụng để huấn luyện mô hình có giám sát và tự động đối chiếu chấm điểm sau khi dự đoán xong.",
+    )
+    add_p(
+        doc,
+        "Vì 4 thuật toán trong đề cương (Decision Tree, Random Forest, SVM, KNN) thuộc nhóm học máy có giám sát (bắt buộc cần cả mẫu 0 và 1 khi huấn luyện), trong khi tệp train1 gốc chỉ có 100% dữ liệu bình thường, "
+        "giải pháp sử dụng test1..test3 (33 kịch bản tấn công đầu, ngày 07–14/07/2020) làm tập Huấn luyện và giữ độc lập hoàn toàn test4..test5 (17 kịch bản mới, ngày 28–31/07/2020) làm tập Kiểm thử độc lập. "
+        "Cách tách theo tệp/thời gian này loại bỏ hoàn toàn hiện tượng rò rỉ dữ liệu chuỗi thời gian (data leakage). Đồng thời, tập train1 (216,001 giây = 60 giờ bình thường) được dùng làm phép thử bổ sung đánh giá tỷ lệ báo động giả.",
     )
     add_p(
         doc,
@@ -462,11 +468,17 @@ def build_chapter_4(doc: Document) -> None:
     add_figure(doc, "optimized_comparison.png", "Hình 4.5. So sánh hiệu năng và thời gian xử lý của 4 mô hình sau tối ưu")
     add_figure(doc, "baseline_vs_optimized.png", "Hình 4.6. Đối chiếu F1-score và tỷ lệ báo động giả trước và sau tối ưu hóa")
 
-    doc.add_heading("4.4. Kiểm thử dự đoán trên tệp cảm biến độc lập", level=2)
+    doc.add_heading("4.4. Kiểm thử dự đoán CLI và Giao diện Web SCADA Giám sát Trực tiếp", level=2)
     add_p(
         doc,
-        "Chương trình src/predict.py nạp mô hình tốt nhất (Random Forest tối ưu) để dự đoán trên tệp test4.csv.gz (39,601 mẫu, phát hiện 909 mẫu cảnh báo tấn công, chiếm 2.30%) "
-        "và test5.csv.gz (92,401 mẫu, phát hiện 1,680 mẫu cảnh báo tấn công, chiếm 1.82%), cho thấy khả năng vận hành hoàn chỉnh từ đầu vào CSV đến đầu ra cảnh báo.",
+        "Ở chế độ dòng lệnh, src/predict.py nạp mô hình tốt nhất (Random Forest tối ưu) để dự đoán trên tệp test4.csv.gz (39,601 mẫu, phát hiện 909 mẫu cảnh báo tấn công, chiếm 2.30%) "
+        "và test5.csv.gz (92,401 mẫu, phát hiện 1,680 mẫu cảnh báo tấn công, chiếm 1.82%).",
+    )
+    add_p(
+        doc,
+        "Ngoài ra, hệ thống còn xây dựng Giao diện Web SCADA (web/server.py + web/static/index.html) hoạt động hoàn toàn offline qua FastAPI/Uvicorn. "
+        "Giao diện cho phép chọn tệp dữ liệu hoặc tải lên tệp CSV mới bất kỳ (kể cả tệp không có cột nhãn attack), tính toán đặc trưng và dự đoán trực tiếp bằng 4 mô hình đã lưu, "
+        "vẽ đồ thị cảm biến chồng lớp vùng cảnh báo đỏ với nhãn thực tế, mô phỏng giám sát thời gian thực, hiển thị thông tin kiểm chứng thực thi (SHA-256, kích thước ma trận đầu vào) và xuất tệp CSV kết quả để đối chiếu.",
     )
 
 

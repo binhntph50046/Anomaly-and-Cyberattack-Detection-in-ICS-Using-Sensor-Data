@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import time
@@ -12,11 +13,11 @@ import joblib
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
 
-from src.config import BASE_DIR, FIGURES_DIR, METRICS_DIR, MODELS_DIR, RAW_DATA_DIR, TARGET_COL, TIME_COL
+from src.config import ALL_LABEL_COLS, BASE_DIR, FIGURES_DIR, METRICS_DIR, MODELS_DIR, RAW_DATA_DIR, TARGET_COL, TIME_COL
 from src.feature_engineering import add_temporal_features
 from src.preprocessing import clean_sensor_frame
 
@@ -100,7 +101,13 @@ def extract_intervals(labels: np.ndarray, times: list[str]) -> list[dict[str, An
     return intervals
 
 
-def run_inference_on_df(df: pd.DataFrame, source_name: str, model_name: str, max_chart_points: int = 1200) -> dict[str, Any]:
+def run_inference_on_df(
+    df: pd.DataFrame,
+    source_name: str,
+    model_name: str,
+    max_chart_points: int = 1200,
+    file_sha256: str | None = None,
+) -> dict[str, Any]:
     meta = get_pipeline_meta()
     model = get_model(model_name)
 
@@ -126,7 +133,12 @@ def run_inference_on_df(df: pd.DataFrame, source_name: str, model_name: str, max
 
     t_pred0 = time.perf_counter()
     preds = model.predict(X_sel).astype(int)
+    probs = model.predict_proba(X_sel)[:, 1] if hasattr(model, "predict_proba") else None
     pred_time_ms = (time.perf_counter() - t_pred0) * 1000.0
+
+    if file_sha256 is None:
+        raw_bytes = pd.util.hash_pandas_object(df.head(500), index=False).to_numpy().tobytes()
+        file_sha256 = hashlib.sha256(raw_bytes).hexdigest()[:16]
 
     n_total = len(preds)
     n_attack = int((preds == 1).sum())
@@ -194,6 +206,7 @@ def run_inference_on_df(df: pd.DataFrame, source_name: str, model_name: str, max
             "row": int(i),
             "time": times[int(i)],
             "predicted": "Attack" if preds[int(i)] == 1 else "Normal",
+            "attack_prob_pct": round(float(probs[int(i)] * 100.0), 1) if probs is not None else None,
             "P1_LIT01": round(float(df["P1_LIT01"].iloc[int(i)]), 2) if "P1_LIT01" in df.columns else None,
             "P1_FT01": round(float(df["P1_FT01"].iloc[int(i)]), 2) if "P1_FT01" in df.columns else None,
             "P1_PIT01": round(float(df["P1_PIT01"].iloc[int(i)]), 3) if "P1_PIT01" in df.columns else None,
@@ -203,9 +216,30 @@ def run_inference_on_df(df: pd.DataFrame, source_name: str, model_name: str, max
             row_obj["actual"] = "Attack" if actual[int(i)] == 1 else "Normal"
         preview_rows.append(row_obj)
 
+    export_df = pd.DataFrame(
+        {
+            "row_index": np.arange(n_total),
+            "time": times,
+            "predicted_label": preds,
+            "predicted_status": np.where(preds == 1, "Attack", "Normal"),
+        }
+    )
+    if probs is not None:
+        export_df["attack_probability"] = np.round(probs, 4)
+    if actual is not None:
+        export_df["actual_label"] = actual
+    _CACHE["last_export_csv"] = export_df.to_csv(index=False)
+    _CACHE["last_export_name"] = f"predictions_{Path(source_name).stem}.csv"
+
     return {
         "source_name": source_name,
         "model_name": model_name,
+        "audit": {
+            "sha256_prefix": file_sha256,
+            "matrix_shape": [int(X_sel.shape[0]), int(X_sel.shape[1])],
+            "model_file": MODEL_FILES[model_name].name,
+            "labels_stripped": True,
+        },
         "total_samples": n_total,
         "predicted_normal": n_normal,
         "predicted_attacks": n_attack,
@@ -264,14 +298,17 @@ def api_analyze_preset(filename: str = Form("test4.csv.gz"), model_name: str = F
     path = RAW_DATA_DIR / Path(filename).name
     if not path.exists():
         raise HTTPException(status_code=404, detail=f"Dataset not found: {filename}")
-    df = pd.read_csv(path)
-    return run_inference_on_df(df, path.name, model_name)
+    raw_bytes = path.read_bytes()
+    file_hash = hashlib.sha256(raw_bytes).hexdigest()[:16]
+    df = pd.read_csv(io.BytesIO(raw_bytes), compression="gzip" if path.name.endswith(".gz") else None)
+    return run_inference_on_df(df, path.name, model_name, file_sha256=file_hash)
 
 
 @app.post("/api/analyze-upload")
 async def api_analyze_upload(file: UploadFile = File(...), model_name: str = Form("Random Forest")) -> dict[str, Any]:
     content = await file.read()
     fname = file.filename or "uploaded.csv"
+    file_hash = hashlib.sha256(content).hexdigest()[:16]
     try:
         if fname.endswith(".gz"):
             df = pd.read_csv(io.BytesIO(content), compression="gzip")
@@ -279,7 +316,34 @@ async def api_analyze_upload(file: UploadFile = File(...), model_name: str = For
             df = pd.read_csv(io.BytesIO(content))
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Invalid CSV file: {exc}") from exc
-    return run_inference_on_df(df, fname, model_name)
+    return run_inference_on_df(df, fname, model_name, file_sha256=file_hash)
+
+
+@app.get("/api/sample-clean-csv")
+def api_sample_clean_csv() -> Response:
+    path = RAW_DATA_DIR / "train1.csv.gz"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="train1.csv.gz not found")
+    df = pd.read_csv(path, nrows=3000)
+    clean_df = df.drop(columns=[c for c in ALL_LABEL_COLS if c in df.columns])
+    csv_text = clean_df.to_csv(index=False)
+    return Response(
+        content=csv_text,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="hai21_03_clean_sample_no_labels.csv"'},
+    )
+
+
+@app.get("/api/export-predictions")
+def api_export_predictions() -> Response:
+    if "last_export_csv" not in _CACHE:
+        raise HTTPException(status_code=400, detail="No prediction run yet")
+    fname = _CACHE.get("last_export_name", "predictions.csv")
+    return Response(
+        content=_CACHE["last_export_csv"],
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
+    )
 
 
 @app.get("/api/figures/{filename}")

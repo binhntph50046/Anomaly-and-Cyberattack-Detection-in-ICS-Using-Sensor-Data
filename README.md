@@ -78,6 +78,14 @@ Mỗi dòng dữ liệu có **1 cột thời gian (`time`)**, **79 biến cảm 
 
 > **Điểm lưu ý quan trọng:** Dữ liệu bị **mất cân bằng rất mạnh** (chỉ `~2.2%` là tấn công, `~97.8%` là bình thường). Do đó khi bảo vệ cần nhấn mạnh: **không thể chỉ nhìn vào Accuracy** mà phải đánh giá qua **Precision, Recall, F1-score và Confusion Matrix**.
 
+### 3.3. Giải thích cột nhãn `attack`: Mô hình có "nhìn trộm đáp án" không?
+- Trong mỗi tệp CSV, cột **`attack`** (`0` hoặc `1`, kèm `attack_P1`, `attack_P2`, `attack_P3`) là **cột đáp án chuẩn (Ground Truth)** do nhóm tác giả HAI ghi lại thời điểm họ thực sự phát động tấn công trong phòng thí nghiệm.
+- **Tuyệt đối KHÔNG có chuyện mô hình nhìn trộm đáp án khi dự đoán:** Hàm `get_sensor_feature_columns()` trong `src/preprocessing.py` loại bỏ toàn bộ `time`, `attack`, `attack_P1`, `attack_P2`, `attack_P3` ngay từ bước đầu. Mô hình chỉ nhìn **79 thông số cảm biến/van/bơm** và tự suy luận `0` hay `1` dựa trên quy luật vật lý/động học đã học.
+- Cột `attack` chỉ dùng ở 2 việc:
+  1. **Làm đáp án dạy mô hình lúc huấn luyện** (`test1..test3`).
+  2. **Làm bảng đáp án để chương trình tự động chấm điểm** trên tập kiểm thử độc lập (`test4..test5`).
+- Nếu bạn upload một tệp CSV hoàn toàn mới **không hề có cột `attack`**, chương trình vẫn trích xuất đặc trưng và dự đoán `Normal` / `Attack` bình thường!
+
 ---
 
 ## 4. Tại sao chia dữ liệu theo tệp (chống rò rỉ) thay vì trộn 80/20?
@@ -212,12 +220,16 @@ Hoặc chạy trong PowerShell tại thư mục dự án:
 ```
 Sau đó mở trình duyệt truy cập: `http://127.0.0.1:8000`
 
-### Các chức năng trình diễn trên Web trước Hội đồng:
+### Các chức năng trình diễn & chứng minh chạy thật trên Web trước Hội đồng:
 1. **Tab 1 – Demo Giám sát & Dự đoán Trực tiếp:**
    - Tự động chạy mô hình **Random Forest tối ưu** trên tập kiểm thử độc lập `test4.csv.gz` (`39,601` mẫu cảm biến) và hiển thị tức thì KPI (`Accuracy = 98.88%`, `F1-score = 0.7861`, `Precision = 0.893`, `Recall = 0.702`, `FPR = 0.252%`, thời gian suy luận `~78 ms`).
    - Cho phép chuyển đổi linh hoạt giữa `test4.csv.gz`, `test5.csv.gz`, `train1.csv.gz` (kiểm chứng `0.072%` báo động giả) hoặc **tải lên file `.csv` / `.csv.gz` bất kỳ**, chuyển đổi cả 4 mô hình (`Random Forest`, `Decision Tree`, `SVM`, `KNN`), xem đồ thị cảm biến + vùng cảnh báo đỏ đối chiếu với nhãn thực tế, ma trận nhầm lẫn và bấm nút **"Mô phỏng Thời gian thực"**.
-2. **Tab 2 – So sánh 4 Thuật toán (Baseline vs Tối ưu):** Biểu đồ đối chiếu F1-score, bảng chỉ số đầy đủ và bảng phát hiện `17/17` kịch bản tấn công mới.
-3. **Tab 3 & Tab 4:** Tổng quan kiến trúc 4 phân hệ `HAI-21.03`, thống kê EDA và thư viện 9 biểu đồ chất lượng cao.
+2. **Cách chứng minh Web chạy mô hình thật 100%, KHÔNG fix cứng (Zero-Trust Audit):**
+   - **Tải file mẫu sạch (không cột `attack`) & Tự sửa kiểm chứng:** Bấm nút **"Tải CSV mẫu sạch (không nhãn)"** để lấy `3,000` dòng bình thường từ `train1` (đã xóa sạch cột `attack`). Mở bằng Excel/Notepad sửa bất kỳ đoạn dòng nào (ví dụ tăng đột ngột `P1_PIT01` hoặc đảo `P1_LCV01D`) rồi **Upload lại lên Web** — đồ thị sẽ bật vùng đỏ cảnh báo đúng đoạn bạn vừa sửa!
+   - **Tải CSV kết quả & Xem Audit Trace:** Sau mỗi lần chạy, Web hiển thị **SHA-256** của tệp vừa phân tích, kích thước ma trận đầu vào `(N, 50)` gửi vào `model.predict()`, tên file `.joblib` đã nạp và nút **"Tải CSV kết quả dự đoán"** (có cả xác suất `%` tấn công từng giây).
+   - Có thể mở thêm `F12 -> Network` trên trình duyệt để thấy API `POST /api/analyze-upload` hoặc `/api/analyze-preset` chạy trực tiếp.
+3. **Tab 2 – So sánh 4 Thuật toán (Baseline vs Tối ưu):** Biểu đồ đối chiếu F1-score, bảng chỉ số đầy đủ và bảng phát hiện `17/17` kịch bản tấn công mới.
+4. **Tab 3 & Tab 4:** Tổng quan kiến trúc 4 phân hệ `HAI-21.03`, thống kê EDA và thư viện 9 biểu đồ chất lượng cao.
 
 *(Tùy chọn nâng cao qua CLI: có thể chạy thêm `.\.venv\Scripts\python.exe -m src.predict --input data\raw\hai-21.03\test4.csv.gz` và `.\.venv\Scripts\python.exe -m src.episode_analysis`.)*
 
@@ -248,3 +260,7 @@ Sau đó mở trình duyệt truy cập: `http://127.0.0.1:8000`
    - *Trả lời:* Chọn **Random Forest tối ưu (`n=150, depth=16, leaf=3`)** vì đạt `F1-score` cao nhất (**`0.7419`**), `Accuracy = 0.9884`, `FPR` trên 60 giờ vận hành bình thường `train1` chỉ **`0.072%`**, tốc độ dự đoán đạt **`~457,000` mẫu/giây** (`0.289s` cho toàn bộ tập Test, nhanh hơn ~80–100 lần so với KNN/SVM) và phát hiện được **`17/17` (`100%`)** kịch bản tấn công mới.
 5. **Điểm hạn chế và hướng phát triển tiếp theo của đề tài là gì?**
    - *Trả lời:* Hiện tại mô hình mới kiểm thử trên dữ liệu CSV từ mô phỏng HIL (chưa tích hợp trực tiếp vào hệ thống SCADA/PLC đang sản xuất và chưa tự động ngăn chặn tấn công — đúng giới hạn trong đề cương). Hướng phát triển tiếp theo là thử nghiệm mạng nơ-ron chuỗi thời gian (**LSTM / 1D-CNN / Autoencoder**), phát hiện trực tuyến qua luồng **OPC-UA/MQTT** và mở rộng phân loại đa lớp chỉ rõ phân hệ nào (`P1`, `P2` hay `P3`) đang bị tấn công.
+6. **Tại sao trong dữ liệu lại lấy `test1..test3` để train mô hình mà không lấy `train1`?**
+   - *Trả lời:* File `train1` gốc của HAI được tạo cho bài toán học không giám sát nên 100% các dòng đều mang nhãn `attack = 0` (hoàn toàn không có mẫu tấn công). Trong khi đó, 4 thuật toán của đề tài (`Decision Tree`, `Random Forest`, `SVM`, `KNN`) là học máy có giám sát nên bắt buộc cần cả mẫu `0` và `1` khi học. Vì vậy em tách nhóm dữ liệu có nhãn theo đúng mốc thời gian độc lập: dùng `test1..test3` (`33` kịch bản đầu) để huấn luyện, giữ độc lập hoàn toàn `test4..test5` (`17` kịch bản mới cách 2 tuần sau) để kiểm thử, và dùng `train1` (`216,001` giây sạch) để kiểm chứng tỷ lệ báo động giả (`0.072%`).
+7. **Làm sao chứng minh kết quả trên Web không phải vẽ sẵn/fix cứng và làm sao biết mô hình thực sự bắt được tấn công?**
+   - *Trả lời:* Có 3 bằng chứng rõ ràng: (1) Trên đồ thị Web, vùng đỏ mô hình tự dự đoán trùng khớp với các vạch cam nhãn chuẩn ngay tại những thời điểm cảm biến giật bất thường, còn các đoạn bình thường kéo dài không bị tô đỏ; (2) Mã nguồn `web/server.py` gọi trực tiếp `model.predict()` sau khi cắt bỏ cột `attack` và hiển thị `SHA-256` hash + ma trận `(N, 50)` thực thi; (3) Có thể bấm nút **"Tải CSV mẫu sạch (không nhãn)"**, tự mở bằng Excel sửa bất kỳ đoạn dòng nào rồi **Upload ngược lại Web** — mô hình lập tức phát hiện đúng đoạn vừa sửa.

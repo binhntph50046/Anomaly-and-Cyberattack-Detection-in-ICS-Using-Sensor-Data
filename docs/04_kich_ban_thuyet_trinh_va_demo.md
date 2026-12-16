@@ -21,8 +21,16 @@ Tài liệu này dành cho người trình bày trước Hội đồng (có th�
     1. Chạy dự đoán `test4.csv.gz` bằng **Random Forest tối ưu** — chỉ vào các thẻ KPI (`39,601` mẫu, `909` cảnh báo, `Accuracy 98.88%`, `F1 = 0.7861`, suy luận `<100 ms`), đồ thị cảm biến có vùng cảnh báo đỏ trùng khớp với nhãn tấn công gốc và Ma trận nhầm lẫn.
     2. Bấm **"Mô phỏng Thời gian thực"** để trình chiếu cảnh báo nhấp nháy theo thời gian thực như hệ thống SCADA thực tế.
     3. Chuyển sang `train1.csv.gz` hoặc **Tab 2** để cho Hội đồng thấy bảng đối chiếu 4 thuật toán và kết quả phát hiện **`17/17` (`100%`)** kịch bản tấn công mới.
+    4. *(Nếu Hội đồng muốn kiểm chứng "chạy thật, không fix cứng")*: bấm **"Tải CSV mẫu sạch (không nhãn)"**, tự sửa vài dòng bất kỳ hoặc upload một file CSV đã cắt cột `attack`, chỉ rõ `SHA-256` hash trong khung Audit Trace và tải về file CSV kết quả dự đoán chi tiết.
 - **Phút 9 – 10 (Slide 14–16): Hạn chế, Hướng phát triển & Kết luận**
   - Nêu rõ giới hạn phạm vi đề cương (chưa chạy trên nhà máy thật, chưa tự động ngăn chặn) và hướng phát triển (LSTM/Autoencoder, giám sát thời gian thực).
+
+---
+
+## 2. Ba Điểm Cốt lõi Cần Nắm Vững Để Trả Lời Hội Đồng
+1. **Vai trò cột `attack`:** Là đáp án chuẩn (`0 = Bình thường`, `1 = Tấn công`). Khi dự đoán, chương trình **loại bỏ hoàn toàn cột `attack` khỏi đầu vào** (`src/preprocessing.py`), chỉ dùng 79 biến cảm biến; cột `attack` chỉ dùng lúc huấn luyện và để tự động chấm điểm đối chiếu sau khi mô hình đã dự đoán xong.
+2. **Tại sao dùng `test1..test3` Train và `test4..test5` Test thay vì `train1`?** Vì `train1` gốc chỉ chứa `100%` mẫu bình thường (`attack = 0`), không đủ 2 lớp cho 4 thuật toán học máy có giám sát (`Decision Tree`, `Random Forest`, `SVM`, `KNN`). Tách `test1..test3` (`33` kịch bản đầu) làm Train và `test4..test5` (`17` kịch bản sau cách 2 tuần) làm Test giúp đảm bảo **không rò rỉ dữ liệu**, còn `train1` dùng làm bài kiểm tra báo động giả suốt 60 giờ vận hành sạch (`FPR = 0.072%`).
+3. **Cách chứng minh hệ thống bắt đúng tấn công (không cần dò tay từng dòng):** Kết hợp 3 bằng chứng tự động: (a) Bảng Confusion Matrix + `17/17` kịch bản phát hiện; (b) Đồ thị chồng lớp vạch cam đáp án vs vùng đỏ dự đoán trên Web; (c) Tự upload file CSV không nhãn vừa chỉnh sửa để thấy mô hình phản ứng theo dữ liệu mới.
 
 ---
 
